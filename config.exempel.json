@@ -1,0 +1,8 @@
+{
+  "rotmapp": "C:/Tho/Resor",
+  "hoppa_over_mappar": ["_files", "-filer"],
+  "max_sidor_pdf": 40,
+  "chattmodell": "gemma4:12b",
+  "embeddingmodell": "bge-m3",
+  "ollama": "http://localhost:11434"
+}

@@ -1,0 +1,5 @@
+# Resedokumenten och allt som räknas fram ur dem stannar på datorn.
+data/
+config.json
+__pycache__/
+*.pyc
