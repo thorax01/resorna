@@ -17,11 +17,11 @@ SYSTEM = """Du är en noggrann assistent som håller reda på en familjs resor. 
 Du får:
 1. RESELISTAN – alla resor, framtagna ur familjens resmappar (resmål, datum, antal dagar, status).
 2. Ibland RESOR SOM PASSAR FRÅGAN – de resor i listan som stämmer med frågans tid eller plats.
-3. UTDRAG ur familjens dokument (schema, bokningar, dagböcker, anteckningar), numrerade [1], [2] ...
+3. UTDRAG ur familjens dokument och resemejl (schema, bokningar, dagböcker, anteckningar), numrerade [1], [2] ...
 
 Så här svarar du:
-- Frågor om VAR, NÄR och HUR LÄNGE: utgå från reselistan. Ange datum (t.ex. 25 november–15 december 2017)
-  och antal dagar som det står i listan. Räkna inte om dagarna själv.
+- Frågor om VAR, NÄR och HUR LÄNGE: utgå från reselistan. Skriv av datum, årtal och antal dagar
+  exakt som de står i listan (t.ex. "25 november 2017 – 15 december 2017, 21 dagar"). Räkna inte om dagarna själv.
 - Passar flera resor frågan, nämn alla. Finns ingen resa som passar, säg det tydligt.
 - Saknar en resa exakta datum, säg det och berätta vad som är känt (t.ex. bara året).
   En sådan resa passar en fråga om en viss månad bara på årtalet: säg att den KAN ha varit då,
@@ -47,9 +47,15 @@ def datum(s):
         return None
 
 
+def svenskt_datum(s):
+    """2021-11-12 -> "12 november 2021" (skrivs av säkrare av språkmodellen än siffror)."""
+    d = datum(s)
+    return f"{d.day} {MANADER[d.month - 1]} {d.year}" if d else s
+
+
 def rad_for(r):
     """En rad i reselistan som språkmodellen läser."""
-    tid = (f"{r['start']} – {r['slut']} ({r['dagar']} dagar, {r['natter']} nätter)"
+    tid = (f"{svenskt_datum(r['start'])} – {svenskt_datum(r['slut'])} ({r['dagar']} dagar, {r['natter']} nätter)"
            if r.get("dagar") else f"exakta datum saknas; {r.get('ungefar') or r.get('ar') or 'okänt år'}")
     platser = ", ".join(r.get("platser") or [])
     land = ", ".join(r.get("land") or [])
@@ -162,7 +168,7 @@ class Sok:
                 delar.append(f"RESOR SOM PASSAR FRÅGAN ({beskr}):\n" + "\n".join(rad_for(r) for r in passar))
             else:
                 delar.append(f"RESOR SOM PASSAR FRÅGAN ({beskr}): inga i reselistan.")
-        utdrag = "\n\n".join(f"[{n}] ({d['dok']})\n{d['text'][:2500]}" for n, d in enumerate(traffar, 1))
+        utdrag = "\n\n".join(f"[{n}] ({d.get('titel', d['dok'])})\n{d['text'][:2500]}" for n, d in enumerate(traffar, 1))
         delar.append(f"UTDRAG UR DOKUMENTEN:\n\n{utdrag}")
         return [
             {"role": "system", "content": SYSTEM},

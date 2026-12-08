@@ -14,6 +14,15 @@ Bara resmapparna tas med: lösa filer i resemappens rot hoppas över, liksom map
 "xx" i namnet (idéer och planer utan år, t.ex. `Paris20xx`). Det styrs av
 `hoppa_over_resmappar_med` i `config.json` (`[]` tar med xx-mapparna igen).
 
+### Resemejl
+
+Mejlen i Thunderbirds resemapp (`mejlmapp` i `config.json`, t.ex. Gmail-mappen `Alla_Resor`)
+läses också – bara läsning, ingenting i Thunderbird ändras, och inga andra mejlmappar rörs.
+Bokningsbekräftelser ger exakta datum för flyg, hotell och färjor, och text ur bifogade
+PDF:er tas med. Varje mejlmapp kopplas till resmappen med samma namn ("Costa Rica 2023" ->
+`CostaRica2023`); avvikande namn kopplas i `mejl_koppling`, och `""` betyder att mapparna bara
+blir sökbar text (t.ex. flygbolag). Mejlmappar utan resmapp (t.ex. `Visby2020`) blir egna resor.
+
 Reselistan tas fram av språkmodellen ur mappnamn, filnamn, schemafiler (Excel), bokningar
 och dagböcker. Den kan innehålla fel – kontrollera, och rätta i `config.json` (se nedan).
 Bilder och filmer läses inte, men datum i deras filnamn (t.ex. `20181118_123456.jpg`) används.

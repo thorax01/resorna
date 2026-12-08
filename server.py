@@ -60,7 +60,8 @@ class Hanterare(BaseHTTPRequestHandler):
             sok.ladda_resor()  # läs om, ifall reselista.py har körts medan servern går
             filer = {}
             for d in dokument.values():
-                filer.setdefault(d["grupp"], []).append({"fil": d["fil"], "ord": d["ord"]})
+                filer.setdefault(d["grupp"], []).append({"id": d["id"], "fil": d["fil"], "ord": d["ord"],
+                                                         "mejl": bool(d.get("mejl"))})
             return self.skicka(200, {"resor": sok.resor, "filer": filer})
         if url.path == "/api/dokument":
             d = dokument.get((fraga.get("id") or [""])[0])
@@ -79,7 +80,7 @@ class Hanterare(BaseHTTPRequestHandler):
         if self.path == "/api/visa-i-mappen":
             # Öppnar Utforskaren med filen markerad. Filen själv öppnas eller ändras inte.
             d = dokument.get(indata.get("id", ""))
-            if d:
+            if d and not d.get("mejl"):
                 full = os.path.normpath(os.path.join(sok.cfg["rotmapp"], d["fil"]))
                 subprocess.Popen(["explorer", "/select,", full])
             return self.skicka(200, {"ok": bool(d)})
@@ -102,7 +103,7 @@ class Hanterare(BaseHTTPRequestHandler):
                 sok.ladda_resor()
                 passande, traffar = sok.forbered(fraga)
                 rad({
-                    "kallor": [{k: d[k] for k in ("id", "dok", "grupp", "stycke", "text", "poang")} for d in traffar],
+                    "kallor": [{k: d[k] for k in ("id", "dok", "titel", "grupp", "stycke", "text", "poang")} for d in traffar],
                     "resor": [r["id"] for r in passande[1]],
                 })
                 for bit in resor.chatt_strom(sok.cfg, sok.meddelanden(fraga, traffar, passande)):

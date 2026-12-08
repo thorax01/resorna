@@ -267,13 +267,13 @@ async function oppnaDokument(id, markera = []) {
   const dok = await fetch("/api/dokument?id=" + encodeURIComponent(id)).then(r => r.json());
   if (dok.fel) return;
   const markerad = i => markera.some(([f, t]) => i >= f && i < t);
-  $("#ark").innerHTML = `<h2 class="serif">${esc(grundnamn(dok.fil))}</h2>
-    <div class="sub"><span>${esc(dok.fil)} · ${dok.ord.toLocaleString("sv")} ord</span>
-    <span><button class="lank" id="visamapp">Visa i mappen</button> · <button class="lank" id="stang">Stäng (Esc)</button></span></div>` +
+  $("#ark").innerHTML = `<h2 class="serif">${esc(dok.mejl ? dok.mejl.amne || "(utan ämne)" : grundnamn(dok.fil))}</h2>
+    <div class="sub"><span>${dok.mejl ? `Mejl från ${esc(dok.mejl.fran)} · ${esc(dok.mejl.datum)} · mappen ${esc(dok.mejl.mapp)}` : esc(dok.fil)} · ${dok.ord.toLocaleString("sv")} ord</span>
+    <span>${dok.mejl ? "" : `<button class="lank" id="visamapp">Visa i mappen</button> · `}<button class="lank" id="stang">Stäng (Esc)</button></span></div>` +
     dok.stycken.map((p, i) => `<p class="${markerad(i) ? "markerad" : ""}">${esc(p)}</p>`).join("");
   $("#lasare").classList.add("oppen");
   $("#stang").onclick = stangLasare;
-  $("#visamapp").onclick = () => fetch("/api/visa-i-mappen", { method: "POST", body: JSON.stringify({ id }) });
+  if ($("#visamapp")) $("#visamapp").onclick = () => fetch("/api/visa-i-mappen", { method: "POST", body: JSON.stringify({ id }) });
   $("#ark").scrollTop = 0;
   const mal = $("#ark p.markerad");
   if (mal) mal.scrollIntoView({ block: "center" });
@@ -365,7 +365,7 @@ function visaResekort(block, ids) {
 }
 function visaKallor(block, kallor) {
   block.querySelector(".kallor").innerHTML = `<details><summary>Utdrag som svaret bygger på (${kallor.length})</summary>` +
-    kallor.map((k, i) => `<div class="kalla"><b>[${i + 1}] ${esc(k.dok)}</b>
+    kallor.map((k, i) => `<div class="kalla"><b>[${i + 1}] ${esc(k.titel || k.dok)}</b>
       · <button class="lank" data-i="${i}">läs hela</button>
       <p>${esc(k.text.length > 500 ? k.text.slice(0, 500) + " …" : k.text)}</p></div>`).join("") + "</details>";
   block.querySelector(".kallor").onclick = e => {
@@ -427,7 +427,9 @@ function valjResa(id) {
   valdResa = id;
   document.querySelectorAll(".resa").forEach(el => el.classList.toggle("vald", +el.dataset.id === id));
   document.querySelector(`.resa[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" });
-  const filer = (FILER[r.mapp] || []).slice().sort((x, y) => {
+  const alla = FILER[r.mapp] || [];
+  const mejl = alla.filter(f => f.mejl).sort((x, y) => x.fil.localeCompare(y.fil));
+  const filer = alla.filter(f => !f.mejl).sort((x, y) => {
     const p = f => /schema|dagbok|reseskildring|bokning|booking/i.test(f.fil) ? 0 : 1;
     return p(x) - p(y) || x.fil.localeCompare(y.fil);
   });
@@ -441,7 +443,8 @@ function valjResa(id) {
     <h3>Varifrån datumen kommer</h3><p style="margin:0" class="tom">${esc(r.belagg || "–")}${r.rattad ? " (rättat i config.json)" : ""}</p>
     <h3>Mapp</h3><p style="margin:0"><code>${esc(r.mapp)}</code></p>
     <h3>Dokument (${filer.length})</h3>
-    <ul>${filer.slice(0, 80).map(f => `<li><button class="lank" data-fil="${esc(f.fil)}">${esc(f.fil.split("/").slice(1).join("/") || f.fil)}</button></li>`).join("") || "<li class='tom'>Inga textdokument</li>"}</ul>`;
+    <ul>${filer.slice(0, 80).map(f => `<li><button class="lank" data-fil="${esc(f.id)}">${esc(f.fil.split("/").slice(1).join("/") || f.fil)}</button></li>`).join("") || "<li class='tom'>Inga textdokument</li>"}</ul>
+    ${mejl.length ? `<h3>Mejl (${mejl.length})</h3><ul>${mejl.slice(0, 120).map(f => `<li><button class="lank" data-fil="${esc(f.id)}">${esc(f.fil.replace(/^Mejl [^:]*: /, ""))}</button></li>`).join("")}</ul>` : ""}`;
   $("#panel").onclick = e => { const b = e.target.closest("button[data-fil]"); if (b) oppnaDokument(b.dataset.fil); };
 }
 

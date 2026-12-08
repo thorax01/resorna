@@ -31,6 +31,7 @@ def dela(dokument):
             delar.append({
                 "id": len(delar),
                 "dok": dok["id"],
+                "titel": dok["fil"],
                 "grupp": dok["grupp"],
                 "stycke": i,
                 "text": "\n".join(st[i:j]),
@@ -51,7 +52,7 @@ def main():
     for i in range(0, len(delar), 32):
         grupp = delar[i:i + 32]
         # Resa och filnamn följer med så att sökningen vet var biten hör hemma.
-        texter = [f"Resa: {d['grupp']} | Fil: {d['dok']}\n{d['text']}"[:6000] for d in grupp]
+        texter = [f"Resa: {d['grupp']} | {d['titel']}\n{d['text']}"[:6000] for d in grupp]
         vektorer.extend(resor.embed(cfg, texter))
         print(f"\r  {min(i + 32, len(delar))}/{len(delar)}", end="", flush=True)
     v = np.array(vektorer, dtype=np.float32)

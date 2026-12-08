@@ -8,6 +8,18 @@
     "xx"
   ],
   "max_sidor_pdf": 40,
+  "mejlmapp": "C:/Users/thora/AppData/Roaming/Thunderbird/Profiles/q0tavbv5.default-release/ImapMail/imap.gmail.com/Alla_Resor.sbd",
+  "mejl_koppling": {
+    "Birka": "BirkaCruises",
+    "Kanada_Montreal": "Kanada2019",
+    "NewYorkIsland2015": "NewYork2015",
+    "Tallinn2017": "Tallin2017",
+    "Edinburgh": "Skottland2025",
+    "BritishAirways": "",
+    "FinnAir": "",
+    "SAS": "",
+    "Köpenhamn2012": "Danmark2012"
+  },
   "chattmodell": "gemma4:12b",
   "embeddingmodell": "bge-m3",
   "ollama": "http://localhost:11434"

@@ -21,8 +21,8 @@ from collections import defaultdict
 
 import resor
 
-VERSION = 7  # ändra för att tvinga fram en ny genomgång av alla resor
-MAX_TECKEN = 22000
+VERSION = 8  # ändra för att tvinga fram en ny genomgång av alla resor
+MAX_TECKEN = 30000
 
 MANADER = ("januari februari mars april maj juni juli augusti september oktober november december "
            "jan feb mar apr jun jul aug sep sept okt oct nov dec january february march may june july "
@@ -66,6 +66,11 @@ Regler:
 - Guider, tips och länkar säger inget om när resan gjordes – använd dem inte för datum.
   Datum då något köptes, skrevs eller sparades (kvitton, mejl, kommentarer) är inte resans start
   eller slut, men ett kvitto från resmålet visar att man var där den dagen.
+- MEJL: datumet då ett mejl skickades är INTE ett resdatum (bokningar görs ofta månader innan).
+  Resdatumen står i själva bokningsbekräftelsen: flygets avgång och hemresa ("Ticket for your trip
+  on ...", "Stockholm - Cancun on ..."), hotellens "Checka in"/"Checka ut", färjor och tåg.
+  Avresan är oftast första utresan och hemkomsten sista hemresan. Flera hotell i följd visar hela
+  vistelsen. Bokningar som avbokats eller ändrats räknas inte.
 - Packlistor och liknande kan säga hur lång resan var (t.ex. "tre veckor"); skriv det i "ungefar".
 - "status": "genomförd" om resan har ägt rum (före dagens datum), "planerad" om den ligger i
   framtiden, "idé" om det bara är tips/planer utan tecken på att resan blev av,
@@ -107,7 +112,10 @@ def underlag(grupp, filnamn, dokument):
     """Bygger texten som språkmodellen får för en resmapp. Det viktigaste först,
     eftersom texten kortas av i slutet om den blir för lång."""
     topp = [f"MAPP: {grupp}"]
-    if not any("/" in f for f in filnamn) and not any(f.lower().endswith("_header.docx") for f in filnamn):
+    mejl = sorted((d for d in dokument if d.get("mejl")), key=lambda d: d["mejl"]["datum"])
+    if not filnamn and mejl:
+        topp[0] = f"RESA SOM BARA FINNS I MEJL (mejlmappen heter {grupp})"
+    elif filnamn and not any("/" in f for f in filnamn) and not any(f.lower().endswith("_header.docx") for f in filnamn):
         topp[0] = (f"LÖS FIL I ROTEN (ingen egen resmapp): {filnamn[0] if filnamn else grupp}\n"
                    "Lösa filer är oftast guider, tips eller anteckningar inför en möjlig resa. Säg att en resa är "
                    "genomförd bara om filen själv tydligt visar det (bokning, dagbok). Utgivningsdatum på en guide "
@@ -122,6 +130,14 @@ def underlag(grupp, filnamn, dokument):
     ark.sort(key=lambda d: (not re.search(r"schema|datum|hotell", d["fil"], re.I), d["fil"]))
     for dok in ark:
         topp.append(f"KALKYLARK {dok['fil']}:\n" + "\n".join(dok["stycken"])[:4000])
+
+    # Resans mejl: när de skickades, från vem och om vad. Ger en bra överblick över bokningarna.
+    def avsandare(fran):
+        return re.sub(r"<[^>]*>", "", fran).strip(' "')[:40]
+    if mejl:
+        topp.append(("MEJL OM RESAN (skickat-datum | avsändare | ämne):\n" + "\n".join(
+            f"{d['mejl']['datum']} | {avsandare(d['mejl']['fran'])} | {d['mejl']['amne'][:100]}"
+            for d in mejl))[:5000])
 
     # Mappar och filnamn. Generiska bildnamn (DSC_1234.JPG) räknas bara.
     namn, antal_bilder, bilddatum = [], 0, defaultdict(int)
@@ -152,8 +168,11 @@ def underlag(grupp, filnamn, dokument):
     # Rader med datum eller nyckelord. Guider (stora PDF:er) sist.
     def prioritet(dok):
         f = dok["fil"].lower()
-        if re.search(r"dagbok|reseskildring|schema|bokning|booking|bekr|confirm|itiner|biljett|ticket|receipt", f):
+        if re.search(r"dagbok|reseskildring|schema|bokning|booking|bekr|confirm|itiner|biljett|ticket|receipt|"
+                     r"reservation|kvitto|e-ticket|boarding|check-in|incheckning", f):
             return 0
+        if dok.get("mejl"):
+            return 1
         if f.endswith((".txt", ".docx", ".rtf")) and dok["ord"] < 3000:
             return 1
         if f.endswith((".htm", ".html")):
@@ -276,10 +295,12 @@ def main():
         filer_per_grupp[resor.grupp_for(f)].append(f)
     dok_per_grupp = defaultdict(list)
     for d in data["dokument"]:
-        dok_per_grupp[resor.grupp_for(d["fil"])].append(d)
+        if not d.get("ingen_resa"):  # t.ex. mejl från flygbolag utan koppling till en resa
+            dok_per_grupp[d["grupp"]].append(d)
 
     # Lösa filer i roten utan text (bilder, genvägar) blir ingen egen resa.
-    grupper = [g for g in sorted(filer_per_grupp, key=str.lower)
+    # Mejlmappar utan resmapp (t.ex. "Visby2020") blir egna resor.
+    grupper = [g for g in sorted(set(filer_per_grupp) | set(dok_per_grupp), key=str.lower)
                if dok_per_grupp[g] or any("/" in f for f in filer_per_grupp[g])]
     if len(sys.argv) > 1:  # python reselista.py Vietnam2017  -> bara de namngivna
         grupper = [g for g in grupper if g in sys.argv[1:]]
@@ -299,7 +320,7 @@ def main():
                 {"role": "user", "content": f"Dagens datum: {idag}\n\n{text}"},
             ]
             try:
-                svar = resor.chatt(cfg, meddelanden, schema=SCHEMA, kontext=12288)
+                svar = resor.chatt(cfg, meddelanden, schema=SCHEMA, kontext=16384)
             except Exception as e:
                 print(f"  ! {grupp}: {e}", flush=True)
                 continue

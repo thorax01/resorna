@@ -178,10 +178,20 @@ def main():
                 "ord": ord_,
             })
 
-    resor.skriv_json(resor.DOKUMENT_JSON, {"rotmapp": rot, "dokument": dokument, "filnamn": filnamn})
     grupper = sorted({d["grupp"] for d in dokument} | {resor.grupp_for(f) for f in filnamn})
-    print(f"{len(filnamn)} filer i {len(grupper)} resor/mappar, text ur {len(dokument)} dokument, "
+    print(f"{len(filnamn)} filer i {len(grupper)} resmappar, text ur {len(dokument)} dokument, "
           f"{sum(d['ord'] for d in dokument)} ord")
+
+    # Mejl från Thunderbirds resemapp (om "mejlmapp" finns i config.json).
+    import las_mejl
+    mejl, mejlmappar = las_mejl.las(cfg, grupper, rensa)
+    if mejl:
+        dokument += mejl
+        for rel, grupp, antal in mejlmappar:
+            print(f"  mejl {rel:<34} {antal:>4} st -> {grupp}{' (ny resa)' if grupp not in grupper and grupp != las_mejl.ICKE_RESA else ''}")
+        print(f"{len(mejl)} mejl, {sum(d['ord'] for d in mejl)} ord")
+
+    resor.skriv_json(resor.DOKUMENT_JSON, {"rotmapp": rot, "dokument": dokument, "filnamn": filnamn})
     for f in fel:
         print("  ! kunde inte läsa", f)
     print(f"Sparat i {resor.DOKUMENT_JSON}")
