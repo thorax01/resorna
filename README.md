@@ -10,6 +10,10 @@ och resemappen (`C:/Tho/Resor`) läses bara – ingenting där ändras.
 - **Resorna** – alla resor år för år, med datum, antal dagar, platser och dokument.
 - **Tidslinje** – varje resa som en stapel över årets månader.
 
+Bara resmapparna tas med: lösa filer i resemappens rot hoppas över, liksom mappar med
+"xx" i namnet (idéer och planer utan år, t.ex. `Paris20xx`). Det styrs av
+`hoppa_over_resmappar_med` i `config.json` (`[]` tar med xx-mapparna igen).
+
 Reselistan tas fram av språkmodellen ur mappnamn, filnamn, schemafiler (Excel), bokningar
 och dagböcker. Den kan innehålla fel – kontrollera, och rätta i `config.json` (se nedan).
 Bilder och filmer läses inte, men datum i deras filnamn (t.ex. `20181118_123456.jpg`) används.

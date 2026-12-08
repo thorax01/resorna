@@ -231,6 +231,10 @@ def efterbehandla(resa, grupp, kanda_datum=None):
         # Orimligt lång resa – troligen hopblandade datum. Behåll bara som ungefärlig tid.
         resa["ungefar"] = resa.get("ungefar") or f"{start.isoformat()} – {slut.isoformat()}"
         start = slut = None
+    if start and slut and start == slut and not resa.get("rattad"):
+        # Avresa och hemkomst samma dag är nästan alltid en enstaka händelse (kvitto, utflykt).
+        resa["ungefar"] = resa.get("ungefar") or f"var där {start.isoformat()}"
+        slut = None
     if bool(start) != bool(slut):
         # Bara ett av datumen håller: spara det som ungefärlig tid i stället.
         ett = start or slut

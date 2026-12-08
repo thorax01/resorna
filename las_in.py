@@ -1,5 +1,8 @@
 """Steg 1: går igenom resemappen och sparar texten ur alla dokument i data/dokument.json.
 
+Bara resmapparna läses: lösa filer i resemappens rot och mappar med "xx" i namnet
+(t.ex. "Paris20xx") hoppas över.
+
 Läser Word (.docx), PDF, textfiler, Excel (.xlsx) och sparade webbsidor (.htm/.html).
 Bilder och filmer hoppas över, men namnen på alla mappar och filer sparas, eftersom
 de ofta säger var och när (t.ex. "Barbados2018/20181118").
@@ -140,10 +143,16 @@ def main():
     if not os.path.isdir(rot):
         raise SystemExit(f"Hittar inte resemappen {rot}")
     hoppa = [h.lower() for h in cfg.get("hoppa_over_mappar", [])]
+    hoppa_resmappar = [h.lower() for h in cfg.get("hoppa_over_resmappar_med", ["xx"])]
 
     dokument, filnamn, fel = [], [], []
     for mapp, undermappar, filer in os.walk(rot):
         undermappar[:] = sorted(m for m in undermappar if not any(m.lower().endswith(h) for h in hoppa))
+        if os.path.samefile(mapp, rot):
+            # Bara resmapparna räknas: lösa filer i roten hoppas över, liksom mappar
+            # med "xx" i namnet (idéer och planer utan år, t.ex. "Paris20xx").
+            undermappar[:] = [m for m in undermappar if not any(h in m.lower() for h in hoppa_resmappar)]
+            continue
         for fil in sorted(filer):
             full = os.path.join(mapp, fil)
             rel = os.path.relpath(full, rot).replace("\\", "/")

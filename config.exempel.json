@@ -1,6 +1,12 @@
 {
   "rotmapp": "C:/Tho/Resor",
-  "hoppa_over_mappar": ["_files", "-filer"],
+  "hoppa_over_mappar": [
+    "_files",
+    "-filer"
+  ],
+  "hoppa_over_resmappar_med": [
+    "xx"
+  ],
   "max_sidor_pdf": 40,
   "chattmodell": "gemma4:12b",
   "embeddingmodell": "bge-m3",
